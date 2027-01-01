@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-22.04
     services:
       mariadb:
-        image: mariadb:10.11
+        image: mariadb:${{ matrix.mariadb }}
         env:
           MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "true"
           MARIADB_CHARACTER_SET: utf8mb4
@@ -24,10 +24,13 @@ jobs:
         include:
           - php: "7.4"
             branch: MOODLE_400_STABLE
+            mariadb: "10.11"
           - php: "8.0"
             branch: MOODLE_400_STABLE
+            mariadb: "10.11"
           - php: "8.4"
             branch: MOODLE_503_STABLE
+            mariadb: "11.4"
     steps:
       - uses: actions/checkout@v4
         with:
