@@ -70,6 +70,8 @@ jobs:
           X
           if [ -d public ]; then echo "require_once(__DIR__ . '/public/lib/setup.php');" >> config.php; else echo "require_once(__DIR__ . '/lib/setup.php');" >> config.php; fi
           mysql -h 127.0.0.1 -u root -e "CREATE DATABASE moodle DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+      - name: Locale wanted by the tests of Moodle
+        run: sudo locale-gen en_AU.UTF-8
       - name: Prepare PHPUnit
         working-directory: moodle
         run: |
