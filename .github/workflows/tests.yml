@@ -1,0 +1,80 @@
+name: Tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "true"
+          MARIADB_CHARACTER_SET: utf8mb4
+          MARIADB_COLLATE: utf8mb4_unicode_ci
+        ports:
+          - 3306:3306
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=10s --health-timeout=5s --health-retries=5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: "7.4"
+            branch: MOODLE_400_STABLE
+          - php: "8.0"
+            branch: MOODLE_400_STABLE
+          - php: "8.4"
+            branch: MOODLE_503_STABLE
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, openssl, zlib, zip, mbstring, curl, intl, gd, soap, sodium, exif
+          ini-values: max_input_vars=5000
+          coverage: none
+      - name: Get Moodle
+        run: git clone --depth 1 --branch ${{ matrix.branch }} https://github.com/moodle/moodle.git moodle
+      - name: Put the plugin in its place
+        run: |
+          if [ -d moodle/public/admin/tool ]; then T=moodle/public/admin/tool; else T=moodle/admin/tool; fi
+          cp -r plugin "$T/siteporter"
+      - name: Configure
+        working-directory: moodle
+        run: |
+          mkdir -p "$RUNNER_TEMP/data" "$RUNNER_TEMP/phpu"
+          cat > config.php <<X
+          <?php
+          unset(\$CFG);
+          global \$CFG;
+          \$CFG = new stdClass();
+          \$CFG->dbtype = 'mariadb';
+          \$CFG->dblibrary = 'native';
+          \$CFG->dbhost = '127.0.0.1';
+          \$CFG->dbname = 'moodle';
+          \$CFG->dbuser = 'root';
+          \$CFG->dbpass = '';
+          \$CFG->prefix = 'mdl_';
+          \$CFG->dboptions = ['dbcollation' => 'utf8mb4_unicode_ci'];
+          \$CFG->wwwroot = 'http://localhost';
+          \$CFG->dataroot = '$RUNNER_TEMP/data';
+          \$CFG->admin = 'admin';
+          \$CFG->directorypermissions = 02777;
+          \$CFG->phpunit_prefix = 'phpu_';
+          \$CFG->phpunit_dataroot = '$RUNNER_TEMP/phpu';
+          X
+          if [ -d public ]; then echo "require_once(__DIR__ . '/public/lib/setup.php');" >> config.php; else echo "require_once(__DIR__ . '/lib/setup.php');" >> config.php; fi
+          mysql -h 127.0.0.1 -u root -e "CREATE DATABASE moodle DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+      - name: Prepare PHPUnit
+        working-directory: moodle
+        run: |
+          composer install --no-interaction --no-progress
+          if [ -d public ]; then php public/admin/tool/phpunit/cli/init.php; else php admin/tool/phpunit/cli/init.php; fi
+      - name: PHPUnit
+        working-directory: moodle
+        run: vendor/bin/phpunit --testsuite tool_siteporter_testsuite

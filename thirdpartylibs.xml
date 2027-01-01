@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<libraries>
+  <library>
+    <location>lib/phpseclib</location>
+    <name>phpseclib</name>
+    <description>SFTP client, in pure PHP.</description>
+    <version>3.0.60</version>
+    <license>MIT</license>
+    <repository>https://github.com/phpseclib/phpseclib</repository>
+    <copyrights>
+      <copyright>2007-2026 TerraFrost and other contributors</copyright>
+    </copyrights>
+  </library>
+  <library>
+    <location>lib/constanttime</location>
+    <name>constant_time_encoding</name>
+    <description>Needed by phpseclib.</description>
+    <version>2.8.2</version>
+    <license>MIT</license>
+    <repository>https://github.com/paragonie/constant_time_encoding</repository>
+    <copyrights>
+      <copyright>2016-2022 Paragon Initiative Enterprises, 2014 Steve "Sc00bz" Thomas</copyright>
+    </copyrights>
+  </library>
+</libraries>
